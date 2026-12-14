@@ -29,6 +29,7 @@ export default class Monitor2ToggleExtension extends Extension {
         this._button.destroy();
         this._button = null;
         this._icon = null;
+        this._process = null;
     }
 
     _sync() {
@@ -37,11 +38,39 @@ export default class Monitor2ToggleExtension extends Extension {
             : 'video-single-display-symbolic';
     }
 
+    // El icono parpadea mientras el script siga en marcha
+    _setBusy(busy) {
+        this._icon.remove_transition('opacity');
+        this._icon.opacity = 255;
+        if (!busy)
+            return;
+        this._icon.ease({
+            opacity: 50,
+            duration: 500,
+            mode: Clutter.AnimationMode.EASE_IN_OUT_QUAD,
+            repeatCount: -1,
+            autoReverse: true,
+        });
+    }
+
     _toggle() {
+        if (this._process)
+            return;
+
         const script = GLib.build_filenamev(
             [GLib.get_home_dir(), '.local', 'bin', 'toggle-monitor2']);
         try {
-            Gio.Subprocess.new([script], Gio.SubprocessFlags.NONE);
+            const process = Gio.Subprocess.new([script], Gio.SubprocessFlags.NONE);
+            this._process = process;
+            this._setBusy(true);
+            process.wait_async(null, () => {
+                // La extensión puede haberse desactivado mientras tanto
+                if (this._process !== process)
+                    return;
+                this._process = null;
+                this._setBusy(false);
+                this._sync();
+            });
         } catch (e) {
             Main.notifyError('Monitor secundario', e.message);
         }

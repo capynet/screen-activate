@@ -18,11 +18,20 @@ fail() {
     notify-send -i video-display "Monitor secundario" "$1"
     exit 1
 }
+# gdctl puede quedarse esperando a GNOME: se le pone un límite de tiempo
+run_gdctl() { timeout --kill-after=5 20 gdctl "$@"; }
 apply() {
-    local out
-    out=$(gdctl set "$@" 2>&1) || fail "No se pudo cambiar: $out"
+    local out status
+    out=$(run_gdctl set "$@" 2>&1)
+    status=$?
+    (( status == 124 || status == 137 )) && fail "No se pudo cambiar: gdctl no responde."
+    (( status == 0 )) || fail "No se pudo cambiar: $out"
 }
-in_layout() { gdctl show | sed -n '/^Logical monitors:/,$p' | grep -qw DP-2; }
+in_layout() {
+    local out
+    out=$(run_gdctl show) || fail "No se pudo consultar el estado: gdctl no responde."
+    sed -n '/^Logical monitors:/,$p' <<<"$out" | grep -qw DP-2
+}
 connected() { grep -qx connected /sys/class/drm/card*-DP-2/status; }
 working() { connected && in_layout; }
 # Cambia la entrada del Samsung por DDC/CI. El CF791 no usa los códigos

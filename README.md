@@ -10,6 +10,10 @@ cambiando también su entrada por DDC/CI.
 
 Si el enlace DisplayPort falla al encender, se reintenta una vez.
 
+El icono de la barra parpadea mientras el cambio está en curso (solo si se lanza
+desde el botón). Con el reintento puede tardar unos dos minutos.
+Si `gdctl` no responde en 20 segundos, el cambio se cancela y se notifica.
+
 ## Requisitos
 
 - GNOME Shell 50 en Wayland (`gdctl`)
