@@ -41,7 +41,7 @@ toggle-monitor2 --verify   # comprueba la configuración sin aplicarla
 ## Adaptarlo a otro equipo
 
 Está hecho para un LG en `DP-1` (principal, 2560x1440 a 180 Hz) y un Samsung
-CF791 en `DP-2` (3440x1440 a 60 Hz). Para otro hardware, en `bin/toggle-monitor2`
+CF791 en `DP-2` (3440x1440 a 100 Hz). Para otro hardware, en `bin/toggle-monitor2`
 hay que cambiar:
 
 - Conectores y modos (`gdctl show --modes`).

@@ -7,7 +7,7 @@
 # detectarse y se reintenta una vez.
 
 main=(--logical-monitor --primary --monitor DP-1 --mode 2560x1440@180.063)
-second=(--logical-monitor --monitor DP-2 --mode 3440x1440@59.973 --right-of DP-1)
+second=(--logical-monitor --monitor DP-2 --mode 3440x1440@99.982 --right-of DP-1)
 
 # Ignora los clics mientras hay un cambio en curso
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/toggle-monitor2.lock"
