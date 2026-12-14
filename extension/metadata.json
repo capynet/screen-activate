@@ -1,0 +1,6 @@
+{
+    "uuid": "monitor2-toggle@capy.net",
+    "name": "Monitor secundario",
+    "description": "Botón en la barra superior para activar o desactivar el monitor secundario.",
+    "shell-version": ["50"]
+}

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Activa o desactiva el monitor secundario (Samsung CF791 en DP-2).
+# Uso: toggle-monitor2 [--verify]   (--verify comprueba la configuración sin aplicarla)
+#
+# Al encenderlo, el enlace DisplayPort puede fallar si el monitor está en reposo
+# (kernel: "enabling link 1 failed"). En ese caso se espera a que vuelva a
+# detectarse y se reintenta una vez.
+
+main=(--logical-monitor --primary --monitor DP-1 --mode 2560x1440@180.063)
+second=(--logical-monitor --monitor DP-2 --mode 3440x1440@59.973 --right-of DP-1)
+
+# Ignora los clics mientras hay un cambio en curso
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/toggle-monitor2.lock"
+flock -n 9 || exit 0
+
+fail() {
+    echo "$1" >&2
+    notify-send -i video-display "Monitor secundario" "$1"
+    exit 1
+}
+apply() {
+    local out
+    out=$(gdctl set "$@" 2>&1) || fail "No se pudo cambiar: $out"
+}
+in_layout() { gdctl show | sed -n '/^Logical monitors:/,$p' | grep -qw DP-2; }
+connected() { grep -qx connected /sys/class/drm/card*-DP-2/status; }
+working() { connected && in_layout; }
+# Cambia la entrada del Samsung por DDC/CI. El CF791 no usa los códigos
+# estándar: 0x01 es DisplayPort y 0x11 es HDMI2. Si falla, se sigue igual.
+set_input() {
+    timeout 20 ddcutil --model CF791 --noverify setvcp 60 "$1" >/dev/null 2>&1 && sleep 3
+    return 0
+}
+
+if in_layout; then
+    # Antes de apagarlo, devolver el monitor a HDMI2
+    [[ " $* " == *" --verify "* ]] || set_input 0x11
+    apply "$@" "${main[@]}"
+    exit
+fi
+
+if [[ " $* " != *" --verify "* ]]; then
+    set_input 0x01
+fi
+apply "$@" "${main[@]}" "${second[@]}"
+[[ " $* " == *" --verify "* ]] && exit
+
+sleep 8
+working && exit
+
+# Enlace fallido: esperar hasta un minuto a que el monitor reaparezca
+for _ in {1..30}; do
+    connected && break
+    sleep 2
+done
+sleep 3
+working && exit
+
+set_input 0x01
+apply "${main[@]}" "${second[@]}"
+sleep 8
+working || fail "El Samsung no responde. Comprueba que esté encendido y en DisplayPort, y vuelve a pulsar."

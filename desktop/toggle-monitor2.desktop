@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Monitor secundario
+Comment=Activar o desactivar el Samsung CF791
+Exec=@HOME@/.local/bin/toggle-monitor2
+Icon=video-display
+Terminal=false
+StartupNotify=false
+Categories=Settings;
